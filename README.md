@@ -18,15 +18,6 @@ Optional controls:
 - `--skip-evaluation` if you only want build + retrieval
 - `--disable-expansion` to test retrieval without query expansion
 
-Main generated artifacts:
-
-- `output/chunks.json`
-- `output/pyramid.json`
-- `output/encoding/`
-- `output/flow_retrieval_results.json`
-- `output/flow_evaluation_report.json` (unless skipped)
-- `output/flow_summary.json`
-
 ## Phase 1: Ingestion (Sliding Window Chunking)
 
 This phase converts a raw `.txt` document into context-preserving chunks that are:
@@ -74,20 +65,6 @@ Optional tuning flags:
 - `--max-words` (default: `1000`)
 - `--overlap-ratio` (default: `0.2`)
 
-### Output format
-
-Each chunk is stored as a dictionary in memory and can be exported as JSON:
-
-```json
-{
-	"chunk_id": 1,
-	"text": "...",
-	"word_count": 742,
-	"start_sentence_index": 0,
-	"end_sentence_index": 24
-}
-```
-
 ## Phase 2: Knowledge Pyramid (Representation Layer)
 
 This phase transforms each chunk into a multi-representation unit:
@@ -106,23 +83,6 @@ python -m src.build_knowledge_pyramid output/chunks.json --output output/pyramid
 Optional flag:
 
 - `--max-keywords` (default: `12`)
-
-### Phase 2 output format
-
-```json
-{
-	"chunk_id": 1,
-	"raw_text": "...",
-	"summary": "...",
-	"category": "Reliability & Trust",
-	"keywords": ["factual", "trust", "manufacturing"],
-	"metadata": {
-		"word_count": 700,
-		"start_sentence_index": 0,
-		"end_sentence_index": 41
-	}
-}
-```
 
 ## Phase 3: TF-IDF Vectorization (Encoding Layer)
 
@@ -143,14 +103,6 @@ This phase creates independent TF-IDF vector spaces for:
 ```bash
 python -m src.build_tfidf_encoding output/pyramid.json --output-dir output/encoding
 ```
-
-### Saved artifacts
-
-- `output/encoding/raw_matrix.npz`
-- `output/encoding/summary_matrix.npz`
-- `output/encoding/keywords_matrix.npz`
-- `output/encoding/vectorizers.pkl`
-- `output/encoding/metadata.json`
 
 ## Phase 4: Weighted Multi-Layer Retrieval (Core Intelligence)
 
@@ -201,14 +153,6 @@ Optional controls:
 - `--raw-weight`, `--summary-weight`, `--keyword-weight`
 - `--output` (default: `output/phase5_results.json`)
 
-### Phase 5 output includes
-
-- `original_query`
-- `normalized_query`
-- `expansion_terms`
-- `retrieval_query`
-- ranked results with layer-wise explainability
-
 ## Phase 6: Evaluation and Tuning
 
 This phase validates retrieval quality across query styles and tunes layer weights.
@@ -218,13 +162,6 @@ This phase validates retrieval quality across query styles and tunes layer weigh
 - factual queries
 - conceptual queries
 - keyword-focused queries
-
-### What the report includes
-
-- overall evaluation score
-- score by query type
-- failure case list with diagnostics
-- optional tuned best weights
 
 ### Run Phase 6
 
@@ -256,12 +193,6 @@ Use this step to improve specific failure patterns found in Phase 6 (for example
 python -m src.run_evaluation_tuning --tune-weights --output output/phase6_1_report.json
 ```
 
-### Compare baseline vs refined
-
-- baseline report: `output/phase6_report.json`
-- refined report: `output/phase6_1_report.json`
-- comparison summary: `output/phase6_1_comparison.json`
-
 ## Phase 6.2: Intent-Emphasis Refinement
 
 This pass improves conceptual-query ranking by strengthening intent tokens and domain-specific expansions in query handling.
@@ -271,9 +202,3 @@ This pass improves conceptual-query ranking by strengthening intent tokens and d
 ```bash
 python -m src.run_evaluation_tuning --tune-weights --output output/phase6_2_report.json
 ```
-
-### Compare Phase 6.1 vs 6.2
-
-- phase 6.1 report: `output/phase6_1_report.json`
-- phase 6.2 report: `output/phase6_2_report.json`
-- comparison summary: `output/phase6_2_comparison.json`
